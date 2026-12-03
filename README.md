@@ -1,9 +1,8 @@
-## Integrantes
+## Integrante
 
-- Nicolas Duarte Umbelino 
-- RA: 1430482221006
+- Nicolas Duarte Umbelino
 
-# Fitinity Community API
+- # Fitinity Community API
 
 API REST em Node.js para a comunidade fitness **Fitinity Community**: cadastro e login com JWT, perfil com foto, publicações com imagem, curtidas e comentários.
 
@@ -13,64 +12,99 @@ Node.js, Express, PostgreSQL (`pg`), JWT (`jsonwebtoken`), bcrypt, Multer, Zod (
 
 ## Pré-requisitos
 
-- Node.js 18 ou superior
-- PostgreSQL 13 ou superior em execução
+- **Node.js 18 ou superior** (recomendado a versão LTS). Confira com `node -v`.
+- **PostgreSQL 13 ou superior**, instalado e **em execução** (o instalador do Windows já inclui o pgAdmin). Anote a senha do usuário `postgres` definida na instalação.
+- **Git**, para clonar o repositório.
+- Um editor de código (ex.: VS Code). Todos os comandos abaixo são executados no terminal, dentro da pasta do projeto.
 
 ## Instalação
 
 ```bash
-git clone <url-do-repositorio>
+git clone https://github.com/Salog1/fitinity-api.git
 cd fitinity-api
 npm install
 ```
 
 ## Configuração
 
-1. Crie o banco de dados:
+1. **Crie o banco de dados** `fitinity`, de uma das formas:
 
-   ```sql
-   CREATE DATABASE fitinity;
-   ```
+   - Pelo **pgAdmin**: clique com o botão direito em *Databases → Create → Database*, escreva `fitinity` e salve.
+   - Ou pelo terminal:
 
-2. Copie o arquivo de exemplo e preencha com seus dados:
+     ```bash
+     psql -U postgres -c "CREATE DATABASE fitinity;"
+     ```
+
+2. **Crie o arquivo `.env`** copiando o exemplo:
 
    ```bash
-   cp .env.example .env
+   cp .env.example .env        # Mac / Linux / Git Bash
+   copy .env.example .env      # Windows (cmd)
    ```
+
+   Abra o `.env` e preencha, no mínimo, `DB_PASSWORD` (a senha do `postgres`) e `JWT_SECRET`:
 
    | Variável | Descrição |
    |---|---|
    | `PORT` | Porta da API (padrão 3000) |
-   | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | Conexão com o PostgreSQL |
-   | `JWT_SECRET` | Segredo para assinar os tokens (use um valor longo e aleatório) |
+   | `DB_HOST`, `DB_PORT` | Endereço do PostgreSQL (padrão `localhost` e `5432`) |
+   | `DB_USER` | Usuário do banco (padrão `postgres`) |
+   | `DB_PASSWORD` | **Senha do usuário do PostgreSQL** (preencha com a sua) |
+   | `DB_NAME` | Nome do banco (`fitinity`) |
+   | `JWT_SECRET` | Segredo para assinar os tokens (**preencha** com um valor longo e aleatório) |
    | `JWT_EXPIRES_IN` | Validade do token (padrão `1d`) |
    | `UPLOAD_DIR` | Pasta das imagens (padrão `uploads`) |
    | `MAX_FILE_SIZE_MB` | Tamanho máximo por imagem (padrão 2) |
 
-   Dica para gerar o segredo JWT: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`
+   Para gerar o JWT_SECRET:
 
-3. Crie as tabelas:
+   ```bash
+   node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+   ```
+
+   O arquivo `.env` contém segredos e **não é versionado** (está no `.gitignore`).
+
+3. **Crie as tabelas:**
 
    ```bash
    npm run db:init
    ```
 
-   Se você já tinha criado as tabelas com uma versão anterior do projeto, apague-as antes (`DROP TABLE comments, likes, posts, users CASCADE;`) e rode o comando de novo.
+   Deve aparecer: `Tabelas criadas/verificadas com sucesso.`
+
+   Se já existirem tabelas, apague-as antes (`DROP TABLE comments, likes, posts, users CASCADE;`) e rode o comando de novo.
 
 ## Execução
+
+Com o PostgreSQL em execução, inicie a API:
 
 ```bash
 npm run dev     # desenvolvimento (reinicia ao salvar)
 npm start       # produção
 ```
 
+Deve aparecer `API rodando em http://localhost:3000`. **Deixe esse terminal aberto**: se ele for fechado, a API para.
+
 - API: http://localhost:3000
 - **Documentação Swagger:** http://localhost:3000/api/docs
 - Health check: http://localhost:3000/health
 
+### Problemas comuns
+
+| Mensagem | Causa e solução |
+|---|---|
+| `Variáveis de ambiente ausentes` | O `.env` não existe ou tem campo vazio. Refaça o passo 2 da configuração. |
+| `Não foi possível conectar ao banco de dados` | O PostgreSQL não está rodando, ou `DB_HOST`, `DB_PORT` ou `DB_NAME` estão errados. |
+| `password authentication failed` | `DB_PASSWORD` não confere com a senha do usuário do PostgreSQL. |
+| `database "fitinity" does not exist` | O banco não foi criado. Refaça o passo 1 da configuração. |
+| `relation "users" does not exist` | As tabelas não foram criadas. Rode `npm run db:init`. |
+| `EADDRINUSE` (porta em uso) | Já há algo na porta 3000. Feche o outro processo ou mude `PORT` no `.env`. |
+| Erro ao instalar o `bcrypt` | Use o Node 18 ou 20 (LTS) e rode `npm install` de novo. |
+
 ## Testes
 
-Com a API rodando, execute o roteiro automatizado da demonstração obrigatória:
+Com a API rodando em um terminal, abra um **segundo terminal** na pasta do projeto e execute o roteiro automatizado da demonstração obrigatória:
 
 ```bash
 node scripts/smoke-test.js
@@ -120,33 +154,6 @@ Todas as rotas, exceto `/api/auth/*`, exigem o cabeçalho `Authorization: Bearer
 ```json
 { "success": false, "message": "Dados inválidos.", "errors": [{ "field": "email", "message": "E-mail inválido." }] }
 ```
-
-| Código | Quando |
-|---|---|
-| 200 / 201 / 204 | Sucesso / criado / sem conteúdo |
-| 400 | Dados inválidos |
-| 401 | Token ausente, inválido ou expirado; login incorreto |
-| 403 | Tentativa de alterar conteúdo de outro usuário |
-| 404 | Recurso não encontrado |
-| 409 | E-mail já cadastrado; curtida duplicada |
-| 413 | Arquivo acima do limite |
-| 415 | Tipo de arquivo não permitido |
-
-### Exemplos com curl
-
-```bash
-curl -X POST http://localhost:3000/api/auth/register -H "Content-Type: application/json" \
-  -d '{"name":"Maria","email":"maria@email.com","password":"senha12345"}'
-
-curl -X POST http://localhost:3000/api/auth/login -H "Content-Type: application/json" \
-  -d '{"email":"maria@email.com","password":"senha12345"}'
-
-curl -X POST http://localhost:3000/api/posts -H "Authorization: Bearer $TOKEN" \
-  -F "title=Treino de hoje" -F "content=Texto do artigo" -F "category=Mobility" -F "image=@foto.jpg"
-
-curl "http://localhost:3000/api/posts?search=treino&sort=popular" -H "Authorization: Bearer $TOKEN"
-```
-
 ## Aderência ao protótipo (Figma)
 
 O protótipo é de uma comunidade de **artigos**; no enunciado eles são as "publicações". Mapeamento das telas para a API:
@@ -161,8 +168,6 @@ O protótipo é de uma comunidade de **artigos**; no enunciado eles são as "pub
 | My Profile_my articles / favorites | `GET /api/users/me/posts`, `GET /api/users/me/favorites` |
 | Profile_articles / Profile_connect (de outra pessoa) | `GET /api/users/:id/posts`, `GET /api/users/:id` |
 | Foto e capa do perfil | `POST/DELETE /api/users/me/avatar` e `/cover` |
-
-**Fora do escopo desta entrega** (decisão do grupo): seguir/seguidores e sugestões de perfis, "perfil privado" que depende de seguidores, "people in common", galeria de várias imagens dentro do artigo e a opção de trocar a senha. Comentários não aparecem no protótipo, mas foram implementados porque o enunciado exige.
 
 ## Estrutura do projeto
 
@@ -183,15 +188,3 @@ docs/modelagem.md     diagrama do banco
 scripts/smoke-test.js roteiro de testes
 uploads/              imagens enviadas (não versionadas)
 ```
-
-## Decisões técnicas
-
-- **Camadas (routes → controllers → services → repositories):** cada camada tem uma responsabilidade; regras como "só o dono pode editar" ficam nos services, e o SQL fica isolado nos repositories.
-- **Senhas:** hash com bcrypt (10 rounds); o hash nunca é retornado. Login responde com mensagem genérica para não revelar se o e-mail existe.
-- **JWT:** o token carrega o id do usuário (`sub`) e expira conforme `JWT_EXPIRES_IN`. O middleware `auth` protege todas as rotas privadas.
-- **Autorização:** o dono é verificado no service antes de editar/excluir; outro usuário recebe **403**.
-- **Upload seguro:** limite de tamanho, lista de tipos (JPG/PNG/WEBP), verificação da assinatura real do arquivo (não confia só no MIME/extensão), nome aleatório gerado pelo servidor e extensão derivada do tipo. Se a requisição falha depois do upload, o arquivo é apagado. Ao substituir/excluir imagem, a antiga é removida do disco.
-- **Validação:** Zod valida body, params e query; erros voltam padronizados com o campo problemático.
-- **Segurança extra:** Helmet, CORS, limite de corpo JSON, rate limit global e mais rígido em login/cadastro, queries parametrizadas (sem SQL injection), `.env` fora do Git.
-- **Curtidas:** restrição `UNIQUE (user_id, post_id)` no banco garante uma curtida por usuário, mesmo com requisições simultâneas.
-- **Paginação** em publicações e comentários.
